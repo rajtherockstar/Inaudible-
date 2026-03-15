@@ -1,0 +1,6 @@
+# Inaudible — Ultrasound jamming app
+# Python 3.8+
+
+flask>=2.3.0
+numpy>=1.21.0
+sounddevice>=0.4.6

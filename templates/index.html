@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inaudible — Block Recording</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --danger: #f85149;
+      --success: #3fb950;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    main {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem 2.5rem;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+    }
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 0 0 0.5rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 2rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 1rem 1.5rem;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-block {
+      background: var(--danger);
+      color: #fff;
+    }
+    .btn-block:hover { background: #da3633; }
+    .btn-block.active {
+      background: var(--success);
+      color: #fff;
+    }
+    .btn-block.active:hover { background: #2ea043; }
+    .status {
+      margin-top: 1.25rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .status.emitting { color: var(--success); }
+    .status.error { color: var(--danger); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Inaudible</h1>
+    <p class="subtitle">Ultrasound jamming for recording prevention</p>
+    <button type="button" class="btn btn-block" id="blockBtn" aria-pressed="false">
+      <span id="btnLabel">Block all sounds</span>
+    </button>
+    <p class="status" id="status" aria-live="polite">Ready. Press to start emitting ultrasound.</p>
+  </main>
+  <script>
+    const blockBtn = document.getElementById("blockBtn");
+    const btnLabel = document.getElementById("btnLabel");
+    const statusEl = document.getElementById("status");
+
+    function setState(emitting) {
+      blockBtn.classList.toggle("active", emitting);
+      blockBtn.setAttribute("aria-pressed", emitting ? "true" : "false");
+      btnLabel.textContent = emitting ? "Unblock (stop)" : "Block all sounds";
+      statusEl.textContent = emitting
+        ? "Emitting ultrasound. Recording devices may capture screech only."
+        : "Ready. Press to start emitting ultrasound.";
+      statusEl.classList.toggle("emitting", emitting);
+    }
+
+    function setError(msg) {
+      statusEl.textContent = msg;
+      statusEl.classList.add("error");
+    }
+
+    async function toggle() {
+      try {
+        const res = await fetch("/api/toggle", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Request failed");
+        setState(data.emitting);
+      } catch (e) {
+        setError("Error: " + (e.message || "Could not reach server"));
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        setState(data.emitting);
+        statusEl.classList.remove("error");
+      } catch (_) {}
+    }
+
+    blockBtn.addEventListener("click", toggle);
+    refreshStatus();
+  </script>
+</body>
+</html>
